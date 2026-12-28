@@ -1,0 +1,34 @@
+{
+  "name": "master-schedule",
+  "productName": "Master Schedule",
+  "version": "1.0.0",
+  "description": "Personal master schedule",
+  "main": "main.js",
+  "author": "THDiMaio",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --mac --universal --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.thdimaio.masterschedule",
+    "productName": "Master Schedule",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "offline.html", "package.json"],
+    "afterPack": "./afterPack.js",
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "target": [{ "target": "dmg", "arch": ["universal"] }]
+    },
+    "dmg": { "title": "Master Schedule", "artifactName": "Master-Schedule-${version}.dmg" }
+  }
+}

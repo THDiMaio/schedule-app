@@ -1,0 +1,27 @@
+name: Build Mac app
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults: { run: { working-directory: electron } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+      - run: npm run dist
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', '1.0.0') }}
+          name: Master Schedule ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }}
+          files: electron/dist/*.dmg
+          body: |
+            **Install:** open the .dmg and drag Master Schedule into Applications.
+            **First launch:** right-click the app → Open → Open. On newer macOS, if it's blocked: System Settings → Privacy & Security → scroll down → Open Anyway.

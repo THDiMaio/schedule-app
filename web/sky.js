@@ -180,7 +180,7 @@
       if (flash > 0) { ctx.fillStyle = `rgba(220,225,255,${0.35 * flash})`; ctx.fillRect(0, 0, W, H); flash -= dt * 3.5; }
     }
     // keep text legible
-    const v = ctx.createLinearGradient(0, 0, 0, H); v.addColorStop(0, `rgba(11,11,12,${im ? 0.35 : 0})`); v.addColorStop(0.45, `rgba(11,11,12,${im ? 0.15 : 0.05})`); v.addColorStop(0.8, 'rgba(11,11,12,.3)'); v.addColorStop(1, 'rgba(11,11,12,1)');
+    const v = ctx.createLinearGradient(0, 0, 0, H); v.addColorStop(0, `rgba(11,11,12,${im ? 0.35 : 0})`); v.addColorStop(0.45, `rgba(11,11,12,${im ? 0.15 : 0.05})`); v.addColorStop(0.88, 'rgba(11,11,12,.25)'); v.addColorStop(1, 'rgba(11,11,12,1)');
     ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   }
 

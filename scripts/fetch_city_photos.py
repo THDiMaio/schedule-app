@@ -7,12 +7,12 @@ CITIES = {
     "lisbon": ["Lisbon Alfama view", "Praca do Comercio Lisbon", "Lisbon panorama"],
     "prague": ["Charles Bridge Prague", "Prague Castle Vltava", "Prague panorama"],
     "amsterdam": ["Amsterdam canal houses", "Amsterdam Herengracht", "Amsterdam canal"],
-    "dublin": ["Ha'penny Bridge Dublin", "Temple Bar Dublin", "Dublin Liffey"],
+    "dublin": ["Ha'penny Bridge night", "River Liffey Dublin night", "Samuel Beckett Bridge Dublin", "Temple Bar Dublin"],
     "alpe-dhuez": ["Alpe d'Huez", "Alpe d'Huez ski resort", "Oisans mountains"],
 }
 OUT = "web/img/cities"
 UA = {"User-Agent": "MasterScheduleApp/1.0 (personal schedule; https://github.com/THDiMaio/schedule-app)"}
-BAD = re.compile(r"collage|montage|composite|mosaic|map|flag|locator|logo|coat|\.svg|\.tif|\.png", re.I)
+BAD = re.compile(r"painting|drawing|engraving|watercolou?r|lithograph|brocas|\\b1[5-8]\\d\\d\\b|collage|montage|composite|mosaic|map|flag|locator|logo|coat|\.svg|\.tif|\.png", re.I)
 
 def get(url):
     for i in range(4):

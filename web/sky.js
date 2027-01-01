@@ -38,8 +38,9 @@
     if (pos) name = (await placeName(pos.lat, pos.lon)) || 'Your location';
     else pos = FALLBACK;
     try {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat}&longitude=${pos.lon}&current=weather_code,is_day,wind_speed_10m,cloud_cover,precipitation,temperature_2m&timezone=auto&temperature_unit=fahrenheit&forecast_days=1`);
-      const c = (await r.json()).current;
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat}&longitude=${pos.lon}&current=weather_code,is_day,wind_speed_10m,cloud_cover,precipitation,temperature_2m&daily=sunrise,sunset&timezone=auto&temperature_unit=fahrenheit&forecast_days=1`);
+      const j = await r.json(); const c = j.current;
+      sky.sunrise = j.daily?.sunrise?.[0]; sky.sunset = j.daily?.sunset?.[0]; sky.utcOffset = j.utc_offset_seconds;
       Object.assign(sky, { kind: kindFor(c.weather_code), isDay: !!c.is_day, wind: c.wind_speed_10m, cloud: c.cloud_cover, precip: c.precipitation, temp: Math.round(c.temperature_2m), name, ready: true });
     } catch { Object.assign(sky, { name, ready: true }); }
     applyOverrides();
@@ -48,6 +49,7 @@
   function applyOverrides() {
     if (params.get('sky')) { sky.kind = params.get('sky'); sky.cloud = { clear: 5, clouds: 85, rain: 95, snow: 90, fog: 100, storm: 100 }[sky.kind] ?? 50; }
     if (params.has('night')) sky.isDay = params.get('night') !== '1';
+    if (params.get('phase')) sky.isDay = params.get('phase') !== 'night';
     if (params.get('wind')) sky.wind = +params.get('wind');
     sky.label = `${sky.name} · ${LABEL[sky.kind] || ''}${sky.temp !== undefined && !params.get('sky') ? ` · ${sky.temp}°F` : ''}`;
     const el = document.getElementById('sky-label'); if (el) el.textContent = sky.label;
@@ -56,15 +58,36 @@
   /* ---------- photos (sharp, per weather; see img/sky/credits.json) ---------- */
   let photoKeys = null; const photos = {};
   fetch('img/sky/credits.json').then((r) => r.json()).then((j) => { photoKeys = j; }).catch(() => { photoKeys = {}; });
+  // time of day at the weather location: dawn (sunrise±1h), day, dusk (sunset−1.5h…+30m), night
+  function phase() {
+    if (params.get('phase')) return params.get('phase');
+    const loc = (iso) => iso && Date.parse(iso + 'Z') - (sky.utcOffset || 0) * 1000; // local ISO → epoch
+    const now = Date.now(), rise = loc(sky.sunrise), set = loc(sky.sunset);
+    if (!rise || !set) return sky.isDay ? 'day' : 'night';
+    if (now >= rise - 45 * 60000 && now < rise + 60 * 60000) return 'dawn';
+    if (now >= set - 90 * 60000 && now < set + 30 * 60000) return 'dusk';
+    return now > rise && now < set ? 'day' : 'night';
+  }
+  sky.phase = phase;
   function photoFor() {
     if (!photoKeys) return null;
-    const dn = sky.isDay ? 'day' : 'night', k = sky.kind;
-    const order = { clear: [`clear-${dn}`, `clouds-${dn}`], clouds: [`clouds-${dn}`, `clear-${dn}`], rain: ['rain', `clouds-${dn}`], storm: ['storm', 'rain', `clouds-${dn}`], snow: ['snow', `clouds-${dn}`], fog: ['fog', `clouds-${dn}`] }[k] || [`clear-${dn}`];
+    const ph = phase(), dn = ph === 'night' ? 'night' : 'day', k = sky.kind;
+    const gold = ph === 'dawn' || ph === 'dusk' ? [ph, ph === 'dawn' ? 'dusk' : 'dawn'] : [];
+    const order = { clear: [...gold, `clear-${dn}`, `clouds-${dn}`], clouds: [`clouds-${dn}`, ...gold, `clear-${dn}`], rain: ['rain', `clouds-${dn}`], storm: ['storm', 'rain', `clouds-${dn}`], snow: ['snow', `clouds-${dn}`], fog: ['fog', `clouds-${dn}`] }[k] || [`clear-${dn}`];
     const key = order.find((x) => photoKeys[x]);
     if (!key) return null;
     if (!photos[key]) { const im = new Image(); im.decoding = 'async'; im.src = `img/sky/${key}.jpg`; photos[key] = im; }
     const im = photos[key];
+    im.key = key;
     return im.complete && im.naturalWidth ? im : null;
+  }
+  // colour-grade photos that don't match the hour (e.g. a daytime rain photo at night)
+  function grade(ctx, im) {
+    const ph = phase(), k = im.key;
+    const isNightPic = /night/.test(k), isGold = k === 'dawn' || k === 'dusk';
+    if (ph === 'night' && !isNightPic) { ctx.fillStyle = 'rgba(6,10,26,.55)'; ctx.fillRect(0, 0, W, H); }
+    else if ((ph === 'dawn' || ph === 'dusk') && !isGold) { ctx.fillStyle = ph === 'dusk' ? 'rgba(255,120,40,.16)' : 'rgba(255,170,120,.14)'; ctx.fillRect(0, 0, W, H); }
+    else if (ph === 'day' && isNightPic) { ctx.fillStyle = 'rgba(120,160,210,.12)'; ctx.fillRect(0, 0, W, H); }
   }
   function drawPhoto(ctx, im, tsec) {
     // cover-fit with a slow, gentle pan/zoom (Ken Burns) — drawn at full resolution, no blur
@@ -123,7 +146,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const tsec0 = now / 1000;
     const im = photoFor();
-    if (im) drawPhoto(ctx, im, tsec0); else bg(ctx);
+    if (im) { drawPhoto(ctx, im, tsec0); grade(ctx, im); } else bg(ctx);
     const windPx = 4 + sky.wind * 1.6; // cloud drift px/s
     const tsec = now / 1000;
     if (!im) for (const s of stars) {

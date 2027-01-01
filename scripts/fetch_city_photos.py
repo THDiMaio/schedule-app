@@ -12,6 +12,8 @@ CITIES = {
 }
 SKIES = {
     "clear-day": ["Midtown Manhattan skyline blue sky", "Manhattan skyline from Brooklyn day", "Lower Manhattan skyline daytime"],
+    "dawn": ["Manhattan skyline sunrise", "New York City skyline sunrise", "Lower Manhattan sunrise"],
+    "dusk": ["Manhattan skyline sunset", "New York City skyline sunset", "Midtown Manhattan sunset"],
     "clear-night": ["Manhattan skyline at night", "Midtown Manhattan night skyline", "New York City skyline night"],
     "clouds-day": ["Manhattan skyline cloudy", "New York skyline overcast", "Manhattan clouds skyline"],
     "clouds-night": ["Manhattan skyline night clouds", "Empire State Building night clouds", "New York skyline dusk clouds"],

@@ -1,0 +1,59 @@
+"""Download one freely licensed landscape photo per city from Wikimedia Commons.
+Writes web/img/cities/<key>.jpg and web/img/cities/credits.json. Skips cities that already have a photo."""
+import json, os, re, sys, time, urllib.parse, urllib.request
+
+CITIES = {
+    "madrid": ["Gran Via Madrid night", "Madrid Gran Via", "Palacio Real Madrid"],
+    "lisbon": ["Lisbon Alfama view", "Praca do Comercio Lisbon", "Lisbon panorama"],
+    "prague": ["Charles Bridge Prague", "Prague Castle Vltava", "Prague panorama"],
+    "amsterdam": ["Amsterdam canal houses", "Amsterdam Herengracht", "Amsterdam canal"],
+    "dublin": ["Ha'penny Bridge Dublin", "Temple Bar Dublin", "Dublin Liffey"],
+    "alpe-dhuez": ["Alpe d'Huez", "Alpe d'Huez ski resort", "Oisans mountains"],
+}
+OUT = "web/img/cities"
+UA = {"User-Agent": "MasterScheduleApp/1.0 (personal schedule; https://github.com/THDiMaio/schedule-app)"}
+BAD = re.compile(r"collage|montage|composite|mosaic|map|flag|locator|logo|coat|\.svg|\.tif|\.png", re.I)
+
+def get(url):
+    for i in range(4):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read()
+        except Exception as e:
+            print("  retry", i, e); time.sleep(5 * (i + 1))
+    raise RuntimeError("failed " + url)
+
+def search(q):
+    for extra in [" incategory:Featured_pictures", " incategory:Quality_images", ""]:
+        params = {"action": "query", "format": "json", "generator": "search", "gsrsearch": q + extra, "gsrnamespace": "6",
+                  "gsrlimit": "15", "prop": "imageinfo", "iiprop": "url|size|extmetadata", "iiurlwidth": "1280"}
+        d = json.loads(get("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params)))
+        pages = sorted((d.get("query", {}).get("pages") or {}).values(), key=lambda p: p.get("index", 99))
+        for p in pages:
+            ii = p["imageinfo"][0]
+            if BAD.search(p["title"]) or ii["width"] < 1600 or ii["width"] < ii["height"] * 1.25:
+                continue
+            m = ii.get("extmetadata", {})
+            val = lambda k: re.sub(r"<[^>]+>", "", (m.get(k) or {}).get("value", "")).strip()
+            return {"title": p["title"], "thumb": ii["thumburl"], "page": ii["descriptionurl"],
+                    "artist": val("Artist")[:120], "license": val("LicenseShortName")}
+        time.sleep(1)
+    return None
+
+os.makedirs(OUT, exist_ok=True)
+credits_path = os.path.join(OUT, "credits.json")
+credits = json.load(open(credits_path)) if os.path.exists(credits_path) else {}
+only = set(sys.argv[1:])
+for key, queries in CITIES.items():
+    if (only and key not in only) or (not only and key in credits and os.path.exists(f"{OUT}/{key}.jpg")):
+        continue
+    for q in queries:
+        hit = search(q)
+        if hit:
+            open(f"{OUT}/{key}.jpg", "wb").write(get(hit["thumb"]))
+            credits[key] = {k: hit[k] for k in ("title", "page", "artist", "license")}
+            print(key, "->", hit["title"], hit["license"]); break
+        time.sleep(1)
+    else:
+        print(key, "-> nothing found")
+    time.sleep(2)
+json.dump(credits, open(credits_path, "w"), indent=2, ensure_ascii=False)

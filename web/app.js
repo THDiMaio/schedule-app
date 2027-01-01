@@ -11,11 +11,11 @@
     { id: 'today', label: 'Today' },
     { id: 'calendar', label: 'Calendar' },
     { id: 'classes', label: 'Classes' },
-    { id: 'travel', label: 'Travel' },
-    { id: 'work', label: 'Work' },
-    { id: 'gym', label: 'Gym' },
     { id: 'todos', label: 'To-dos' },
     { id: 'calls', label: 'Calls' },
+    { id: 'gym', label: 'Gym' },
+    { id: 'travel', label: 'Travel' },
+    { id: 'work', label: 'Work' },
   ];
   const MOBILE_TABS = ['today', 'calendar', 'travel', 'todos', 'more'];
   const CATS = { general: 'General', classes: 'Class', travel: 'Travel', work: 'Work', gym: 'Gym', calls: 'Call' };

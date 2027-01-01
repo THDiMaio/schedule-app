@@ -1,0 +1,32 @@
+{
+  "clear-night": {
+    "title": "File:Starry night at Old Uppsala, Sweden.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Starry_night_at_Old_Uppsala,_Sweden.jpg",
+    "artist": "Kevin Cho",
+    "license": "CC BY-SA 4.0"
+  },
+  "clouds-night": {
+    "title": "File:Aurora and moonlit clouds (52715408892).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Aurora_and_moonlit_clouds_(52715408892).jpg",
+    "artist": "Mike Lewinski",
+    "license": "CC BY 2.0"
+  },
+  "rain": {
+    "title": "File:Rainier Aerial West Close Washington Mar23 R16 07149.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Rainier_Aerial_West_Close_Washington_Mar23_R16_07149.jpg",
+    "artist": "This Photo was taken by Timothy A. Gonsalves.  Feel free to use my photos, but please mention me as the author.  I would",
+    "license": "CC BY-SA 4.0"
+  },
+  "snow": {
+    "title": "File:Snow falling from the trees in the grove in Efremov.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Snow_falling_from_the_trees_in_the_grove_in_Efremov.jpg",
+    "artist": "Юрий Д.К.",
+    "license": "CC BY 4.0"
+  },
+  "storm": {
+    "title": "File:Lightning Pritzerbe 01 (MK).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lightning_Pritzerbe_01_(MK).jpg",
+    "artist": "Mathias Krumbholz",
+    "license": "CC BY-SA 3.0"
+  }
+}

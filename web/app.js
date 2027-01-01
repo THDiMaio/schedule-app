@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '1.9.0';
+  const VERSION = '1.10.0';
   const K = { cfg: 'ms.cfg', data: 'ms.data', sha: 'ms.sha', pending: 'ms.pending', notified: 'ms.notified', tab: 'ms.tab' };
   const DEFAULT_REPO = { owner: 'THDiMaio', repo: 'Ty-s-Master-Schedule', path: 'data.json', branch: 'main' };
 
@@ -317,7 +317,7 @@
   async function loadWeather() {
     const h = settings().home;
     try {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${h.lat}&longitude=${h.lon}&current=temperature_2m,weather_code&daily=sunset,temperature_2m_max,temperature_2m_min&timezone=${encodeURIComponent(h.tz)}&forecast_days=1`);
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${h.lat}&longitude=${h.lon}&current=temperature_2m,weather_code&daily=sunset,temperature_2m_max,temperature_2m_min&timezone=${encodeURIComponent(h.tz)}&temperature_unit=fahrenheit&forecast_days=1`);
       const j = await r.json();
       state.weather = { t: Math.round(j.current.temperature_2m), code: j.current.weather_code, sunset: j.daily.sunset[0].slice(11, 16), hi: Math.round(j.daily.temperature_2m_max[0]), lo: Math.round(j.daily.temperature_2m_min[0]) };
       updateNowBar();
@@ -416,7 +416,7 @@
       ${(s.extraClocks || []).map((c) => `<div class="now-cell"><div class="now-label">${esc(c.label)}</div><div class="now-value num">${esc(tzTime(c.tz))}</div></div>`).join('')}
       <div class="now-cell"><div class="now-label">${esc(s.secondaryClock.label)}</div><div class="now-value num">${esc(tzTime(s.secondaryClock.tz))}</div></div>
       <div class="now-cell"><div class="now-label">Sunset</div><div class="now-value num">${w && !w.failed ? esc(fmtTime(parse(`2000-01-01T${w.sunset}`))) : '<small>—</small>'}</div></div>
-      <div class="now-cell now-wx"><div class="now-label">${esc(s.home.city || 'Madrid')} weather</div><div class="now-value">${w && !w.failed ? `${w.t}°C <small>${cToF(w.t)}°F · ${esc(WX[w.code] || '')} · H ${w.hi}° L ${w.lo}°</small>` : `<small>${w?.failed ? 'Unavailable' : 'Loading…'}</small>`}</div></div>
+      <div class="now-cell now-wx"><div class="now-label">${esc(s.home.city || 'Madrid')} weather</div><div class="now-value">${w && !w.failed ? `${w.t}°F <small>${esc(WX[w.code] || '')} · H ${w.hi}° L ${w.lo}°</small>` : `<small>${w?.failed ? 'Unavailable' : 'Loading…'}</small>`}</div></div>
       <div class="now-cell"><div class="now-label">Next up</div><div class="now-value">${nextHtml}</div></div>`;
   }
   function updateNowBar() { const el = $('#now-bar'); if (el) el.innerHTML = nowBarInner(); }
@@ -457,10 +457,6 @@
               <ul class="list">${(D().reminders || []).filter((r) => !r.done).map(reminderRow).join('') || empty('No reminders.')}</ul></section>
             <section class="card"><h2 class="sec">To-dos<button class="link" data-action="tab" data-tab="todos">All</button></h2>
               <ul class="list">${todos.slice(0, 6).map(todoRow).join('') || empty('All clear.')}</ul></section>
-            <section class="card"><h2 class="sec">Trips<button class="link" data-action="tab" data-tab="travel">All</button></h2>
-              <ul class="list">${trips.slice(0, 5).map((t) => `<li class="row clickable" data-action="edit-trip" data-id="${esc(t.id)}">${catBar('travel')}
-                <div class="row-main"><div class="row-title">${esc(t.name)}</div><div class="row-meta">${t.s ? esc(fmtDay(t.s)) + (t.tentative ? ' · tentative' : '') : 'Dates TBD'}</div></div>
-                <div class="row-right">${t.s ? esc(rel(dayDiff(now, t.s))) : ''}</div></li>`).join('') || empty('No trips yet.')}</ul></section>
             ${calls.length ? `<section class="card"><h2 class="sec">Calls<button class="link" data-action="tab" data-tab="calls">All</button></h2><ul class="list">${calls.slice(0, 4).map(callRow).join('')}</ul></section>` : ''}
           </div>
         </div>`;

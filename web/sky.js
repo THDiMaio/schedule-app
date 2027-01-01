@@ -7,7 +7,7 @@
   const params = new URLSearchParams(location.search);
   const sky = { kind: 'clouds', isDay: true, wind: 8, cloud: 60, precip: 0, name: FALLBACK.name, label: '', ready: false };
   window.liveSky = sky;
-  sky.debug = () => ({ stars: stars.length, clouds: clouds.length, W, H, dpr, kind: sky.kind, isDay: sky.isDay, cloud: sky.cloud });
+  sky.debug = () => ({ photo: Object.keys(photos).join(','), stars: stars.length, clouds: clouds.length, W, H, dpr, kind: sky.kind, isDay: sky.isDay, cloud: sky.cloud });
 
   const kindFor = (code) => {
     if ([95, 96, 99].includes(code)) return 'storm';
@@ -38,7 +38,7 @@
     if (pos) name = (await placeName(pos.lat, pos.lon)) || 'Your location';
     else pos = FALLBACK;
     try {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat}&longitude=${pos.lon}&current=weather_code,is_day,wind_speed_10m,cloud_cover,precipitation,temperature_2m&timezone=auto&forecast_days=1`);
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat}&longitude=${pos.lon}&current=weather_code,is_day,wind_speed_10m,cloud_cover,precipitation,temperature_2m&timezone=auto&temperature_unit=fahrenheit&forecast_days=1`);
       const c = (await r.json()).current;
       Object.assign(sky, { kind: kindFor(c.weather_code), isDay: !!c.is_day, wind: c.wind_speed_10m, cloud: c.cloud_cover, precip: c.precipitation, temp: Math.round(c.temperature_2m), name, ready: true });
     } catch { Object.assign(sky, { name, ready: true }); }
@@ -49,8 +49,31 @@
     if (params.get('sky')) { sky.kind = params.get('sky'); sky.cloud = { clear: 5, clouds: 85, rain: 95, snow: 90, fog: 100, storm: 100 }[sky.kind] ?? 50; }
     if (params.has('night')) sky.isDay = params.get('night') !== '1';
     if (params.get('wind')) sky.wind = +params.get('wind');
-    sky.label = `${sky.name} · ${LABEL[sky.kind] || ''}${sky.temp !== undefined && !params.get('sky') ? ` · ${sky.temp}°C` : ''}`;
+    sky.label = `${sky.name} · ${LABEL[sky.kind] || ''}${sky.temp !== undefined && !params.get('sky') ? ` · ${sky.temp}°F` : ''}`;
     const el = document.getElementById('sky-label'); if (el) el.textContent = sky.label;
+  }
+
+  /* ---------- photos (sharp, per weather; see img/sky/credits.json) ---------- */
+  let photoKeys = null; const photos = {};
+  fetch('img/sky/credits.json').then((r) => r.json()).then((j) => { photoKeys = j; }).catch(() => { photoKeys = {}; });
+  function photoFor() {
+    if (!photoKeys) return null;
+    const dn = sky.isDay ? 'day' : 'night', k = sky.kind;
+    const order = { clear: [`clear-${dn}`, `clouds-${dn}`], clouds: [`clouds-${dn}`, `clear-${dn}`], rain: ['rain', `clouds-${dn}`], storm: ['storm', 'rain', `clouds-${dn}`], snow: ['snow', `clouds-${dn}`], fog: ['fog', `clouds-${dn}`] }[k] || [`clear-${dn}`];
+    const key = order.find((x) => photoKeys[x]);
+    if (!key) return null;
+    if (!photos[key]) { const im = new Image(); im.decoding = 'async'; im.src = `img/sky/${key}.jpg`; photos[key] = im; }
+    const im = photos[key];
+    return im.complete && im.naturalWidth ? im : null;
+  }
+  function drawPhoto(ctx, im, tsec) {
+    // cover-fit with a slow, gentle pan/zoom (Ken Burns) — drawn at full resolution, no blur
+    const z = 1.08 + 0.04 * Math.sin(tsec / 40);
+    const s = Math.max(W / im.naturalWidth, H / im.naturalHeight) * z;
+    const dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+    const px = (dw - W) * (0.5 + 0.45 * Math.sin(tsec / 55)), py = (dh - H) * 0.5;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(im, -px, -py, dw, dh);
   }
 
   /* ---------- scene ---------- */
@@ -98,16 +121,18 @@
     const dt = Math.min(0.05, (now - t0) / 1000); t0 = now;
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    bg(ctx);
+    const tsec0 = now / 1000;
+    const im = photoFor();
+    if (im) drawPhoto(ctx, im, tsec0); else bg(ctx);
     const windPx = 4 + sky.wind * 1.6; // cloud drift px/s
     const tsec = now / 1000;
-    for (const s of stars) {
+    if (!im) for (const s of stars) {
       s.x += dt * 2; if (s.x > W) s.x = 0;
       ctx.globalAlpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tsec * s.s + s.p));
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.28); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    if (!sky.isDay && ['clear', 'clouds'].includes(sky.kind) && sky.cloud < 80) {
+    if (!im && !sky.isDay && ['clear', 'clouds'].includes(sky.kind) && sky.cloud < 80) {
       const mx = W * 0.78, my = Math.max(40, H * 0.22);
       const m = ctx.createRadialGradient(mx, my, 12, mx, my, 110); m.addColorStop(0, 'rgba(210,218,240,.22)'); m.addColorStop(1, 'rgba(210,218,240,0)');
       ctx.fillStyle = m; ctx.fillRect(mx - 110, my - 110, 220, 220);
@@ -115,7 +140,7 @@
       ctx.fillStyle = 'rgba(12,16,30,.9)'; ctx.beginPath(); ctx.arc(mx + 7, my - 4, 14, 0, 6.28); ctx.fill();
     }
     const cloudTint = sky.isDay ? (sky.kind === 'storm' ? '40,44,52' : '215,222,232') : '120,130,150';
-    for (const c of clouds) {
+    if (!im) for (const c of clouds) {
       c.x += dt * windPx * c.s;
       if (c.x - c.w > W) Object.assign(c, cloud(-c.w));
       for (const p of c.puffs) {
@@ -144,7 +169,7 @@
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
       }
     }
-    for (const f of fogs) {
+    if (!im) for (const f of fogs) {
       f.x += f.s * dt; if (f.x - f.w / 2 > W) f.x = -f.w / 2;
       const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.w / 2);
       g.addColorStop(0, `rgba(200,204,210,${f.a})`); g.addColorStop(1, 'rgba(200,204,210,0)');
@@ -155,7 +180,7 @@
       if (flash > 0) { ctx.fillStyle = `rgba(220,225,255,${0.35 * flash})`; ctx.fillRect(0, 0, W, H); flash -= dt * 3.5; }
     }
     // keep text legible
-    const v = ctx.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(11,11,12,0)'); v.addColorStop(0.8, 'rgba(11,11,12,.18)'); v.addColorStop(1, 'rgba(11,11,12,1)');
+    const v = ctx.createLinearGradient(0, 0, 0, H); v.addColorStop(0, `rgba(11,11,12,${im ? 0.35 : 0})`); v.addColorStop(0.45, `rgba(11,11,12,${im ? 0.15 : 0.05})`); v.addColorStop(0.8, 'rgba(11,11,12,.3)'); v.addColorStop(1, 'rgba(11,11,12,1)');
     ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   }
 

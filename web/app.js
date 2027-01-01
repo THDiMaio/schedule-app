@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '1.4.0';
+  const VERSION = '1.5.0';
   const K = { cfg: 'ms.cfg', data: 'ms.data', sha: 'ms.sha', pending: 'ms.pending', notified: 'ms.notified', tab: 'ms.tab' };
   const DEFAULT_REPO = { owner: 'THDiMaio', repo: 'Ty-s-Master-Schedule', path: 'data.json', branch: 'main' };
 
@@ -190,8 +190,46 @@
     return j.content.sha;
   }
 
+  /* ---- Daily photo: stored as a file in the private repo, fetched with the token ---- */
+  const repoFileUrl = (path) => `https://api.github.com/repos/${encodeURIComponent(state.cfg.owner)}/${encodeURIComponent(state.cfg.repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+  async function loadPhoto() {
+    const ph = settings().dailyPhoto;
+    if (!ph?.path || !state.cfg?.token) return;
+    if (state.photo?.path === ph.path) return;
+    try {
+      const cache = 'caches' in window ? await caches.open('ms-photos') : null;
+      let res = cache && (await cache.match(`/photo/${ph.path}`));
+      if (!res) {
+        const r = await fetch(`${repoFileUrl(ph.path)}?ref=${encodeURIComponent(state.cfg.branch)}`, { headers: { Authorization: `Bearer ${state.cfg.token}`, Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
+        if (!r.ok) return;
+        const blob = await r.blob();
+        if (cache) { await Promise.all((await cache.keys()).map((k) => cache.delete(k))); await cache.put(`/photo/${ph.path}`, new Response(blob)); }
+        res = new Response(blob);
+      }
+      if (state.photo?.url) URL.revokeObjectURL(state.photo.url);
+      state.photo = { path: ph.path, url: URL.createObjectURL(await res.blob()) };
+      const hero = $('#hero-img'); if (hero) hero.style.backgroundImage = `url("${state.photo.url}")`; else if (state.tab === 'today') render();
+    } catch { /* keep previous photo */ }
+  }
+  async function uploadPhoto(file, caption) {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.84));
+    const b64 = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
+    const now = new Date();
+    const path = `photos/${ymd(now)}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.jpg`;
+    const r = await fetch(repoFileUrl(path), { method: 'PUT', headers: { Authorization: `Bearer ${state.cfg.token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Daily photo', content: b64, branch: state.cfg.branch }) });
+    if (!r.ok) throw new Error(`GitHub ${r.status}`);
+    mutate({ op: 'set', key: 'dailyPhoto', value: { path, caption: caption || null, date: ymd(now) } }, 'Set daily photo');
+    loadPhoto();
+  }
+
   /** Serializable operations, so edits made offline survive a reload and replay on next sync. */
   function applyOp(data, op) {
+    if (op.op === 'set') { data.settings = { ...(data.settings || {}), [op.key]: op.value }; return data; }
     const coll = (data[op.coll] = data[op.coll] || []);
     if (op.op === 'add') coll.push(op.item);
     else if (op.op === 'update') { const it = coll.find((x) => x.id === op.id); if (it) Object.assign(it, op.patch); }
@@ -237,6 +275,7 @@
           save(K.data, state.data); save(K.sha, sha);
           state.lastSync = new Date();
           setSync('ok');
+          loadPhoto();
         } catch (e) {
           setSync('err', e.status === 401 ? 'Token rejected' : e.status === 404 ? 'Repo or file not found' : navigator.onLine ? 'Sync failed' : 'Offline');
           if (e.status === 401 && !state.data) renderSetup('That token was rejected. Check it and try again.');
@@ -310,6 +349,18 @@
       ${w ? `<div class="row-right">${esc(fmtDay(w))}${/T/.test(c.when) ? ' · ' + esc(fmtTime(w)) : ''}</div>` : ''}</li>`;
   }
   const empty = (txt) => `<div class="empty">${txt}</div>`;
+  function heroHeader(eyebrow, title, sub) {
+    const ph = settings().dailyPhoto;
+    if (!ph?.path) return header(eyebrow, title, sub) + `<div style="margin:-12px 0 20px"><button class="btn-link" data-action="photo">Add today's photo</button></div>`;
+    const url = state.photo?.path === ph.path ? state.photo.url : '';
+    return `<section class="hero">
+      <div class="hero-img" id="hero-img" style="${url ? `background-image:url('${url}')` : ''}"></div>
+      <div class="hero-shade"></div>
+      <div class="hero-text"><div class="eyebrow">${esc(eyebrow)}</div><h1 class="page">${esc(title)}</h1><p class="sub">${sub}</p>
+        ${ph.caption ? `<div class="hero-cap">${esc(ph.caption)}</div>` : ''}</div>
+      <button class="hero-btn" data-action="photo" aria-label="Change photo">Change photo</button>
+    </section>`;
+  }
   const header = (eyebrow, title, sub) => `<div class="eyebrow">${esc(eyebrow)}</div><h1 class="page">${esc(title)}</h1>${sub ? `<p class="sub">${sub}</p>` : '<div style="height:20px"></div>'}`;
 
   function tripsSorted() {
@@ -363,7 +414,7 @@
         nextTrip ? `next trip <strong style="color:var(--text)">${esc(nextTrip.name)}</strong> ${rel(dayDiff(now, nextTrip.s))}` : '',
       ].filter(Boolean).join(' · ');
       return `
-        ${header(`${greet}${name}`, now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), subBits)}
+        ${heroHeader(`${greet}${name}`, now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), subBits)}
         ${nowBar()}
         <div class="grid">
           <div class="span-7 stack">
@@ -724,6 +775,15 @@
       <div class="modal-actions"><button type="button" class="btn danger" data-action="delete" data-coll="reminders" data-id="${esc(id)}">Delete</button><span class="spacer"></span>
       <button type="button" class="btn ghost" data-action="close-modal">Cancel</button><button class="btn red">Save</button></div></form>`);
   }
+  function openPhoto() {
+    const ph = settings().dailyPhoto;
+    modal(`<h3>Today's photo</h3><form data-form="photo">
+      <div class="field"><label>Photo</label><input class="input" type="file" name="file" accept="image/*" required></div>
+      <div class="field"><label>Caption (optional)</label><input class="input" name="caption" placeholder="Sunny on Gran Vía…" value=""></div>
+      <p class="hint">Shows at the top of Today on every device until you change it.${ph?.date ? ` Current photo from ${esc(fmtDay(parse(ph.date)))}.` : ''}</p>
+      <div class="modal-actions">${ph?.path ? '<button type="button" class="btn danger" data-action="photo-remove">Remove</button>' : ''}<span class="spacer"></span>
+      <button type="button" class="btn ghost" data-action="close-modal">Cancel</button><button class="btn red">Upload</button></div></form>`);
+  }
   function openMore() {
     modal(`<h3>More</h3><ul class="list">${TABS.filter((t) => !MOBILE_TABS.includes(t.id)).map((t) => `<li class="row clickable" data-action="tab" data-tab="${t.id}"><span class="nav-dot" style="${state.tab === t.id ? 'background:var(--red)' : ''}"></span><div class="row-main"><div class="row-title">${t.label}</div></div><div class="row-right">›</div></li>`).join('')}
       <li class="row clickable" data-action="settings"><span class="nav-dot"></span><div class="row-main"><div class="row-title">Settings</div></div><div class="row-right">›</div></li></ul>
@@ -799,6 +859,8 @@
     'cal-today': () => { state.calMonth = null; state.calSelected = null; render(); },
     'sync-now': () => sync().then(() => { toast(state.sync === 'err' ? state.syncMsg : 'Synced'); if ($('.modal')) openSettings(); }),
     'notif-on': async () => { await Notification.requestPermission(); scheduleReminders(); openSettings(); },
+    photo: openPhoto,
+    'photo-remove': () => { mutate({ op: 'set', key: 'dailyPhoto', value: null }, 'Remove daily photo'); closeModal(); },
     'sign-out': () => { if (!confirm('Disconnect this device? Your data stays in GitHub.')) return; [K.cfg, K.data, K.sha, K.pending].forEach((k) => localStorage.removeItem(k)); state.cfg = null; state.data = null; state.pending = []; closeModal(); render(); },
   };
   document.addEventListener('click', (ev) => {
@@ -809,6 +871,12 @@
   });
 
   const forms = {
+    async photo(f) {
+      const file = f.file.files[0]; if (!file) return;
+      const btn = f.querySelector('button.red'); btn.disabled = true; btn.textContent = 'Uploading…';
+      try { await uploadPhoto(file, f.caption.value.trim()); closeModal(); toast('Photo updated'); }
+      catch { btn.disabled = false; btn.textContent = 'Upload'; toast('Upload failed. Try again.'); }
+    },
     async setup(f) {
       const v = Object.fromEntries(new FormData(f));
       const cfg = { owner: (v.owner || DEFAULT_REPO.owner).trim(), repo: (v.repo || DEFAULT_REPO.repo).trim(), path: (v.path || DEFAULT_REPO.path).trim(), branch: (v.branch || DEFAULT_REPO.branch).trim(), token: v.token.trim() };

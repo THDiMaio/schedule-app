@@ -85,6 +85,18 @@ h2.sec {
 h2.sec .link { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--faint); cursor: pointer; background: none; border: 0; font-size: 13px; }
 h2.sec .link:hover { color: var(--text); }
 
+/* ---------- Hero photo ---------- */
+.hero { position: relative; border-radius: 16px; overflow: hidden; min-height: 300px; margin: 0 0 20px; border: 1px solid var(--line); display: flex; align-items: flex-end; background: var(--panel); }
+.hero-img { position: absolute; inset: 0; background-size: cover; background-position: center; transform: scale(1.02); transition: opacity .4s; }
+.hero-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,11,12,.05) 0%, rgba(11,11,12,.25) 45%, rgba(11,11,12,.88) 100%); }
+.hero-text { position: relative; padding: 24px 26px 22px; }
+.hero-text .eyebrow { color: rgba(237,237,238,.8); }
+.hero-text .sub { color: rgba(237,237,238,.78); margin: 0; }
+.hero-text .sub strong { color: #fff !important; }
+.hero-cap { margin-top: 10px; font-size: 13px; color: rgba(237,237,238,.7); font-style: italic; }
+.hero-btn { position: absolute; top: 14px; right: 14px; background: rgba(11,11,12,.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.14); color: var(--text); font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.hero-btn:hover { background: rgba(11,11,12,.75); }
+
 /* ---------- Right-now bar ---------- */
 .now-bar {
   display: flex; flex-wrap: wrap; align-items: stretch;
@@ -268,6 +280,9 @@ input[type="date"].input, input[type="time"].input, input[type="datetime-local"]
   .sidebar { display: none; }
   .main { padding: calc(18px + var(--safe-top)) 18px calc(110px + var(--safe-bottom)); }
   h1.page { font-size: 28px; }
+  .hero { min-height: 260px; margin-left: -18px; margin-right: -18px; margin-top: calc(-18px - var(--safe-top)); border-radius: 0 0 18px 18px; border: 0; }
+  .hero-text { padding: 20px 18px 18px; }
+  .hero-btn { top: calc(12px + var(--safe-top)); }
   .grid { display: flex; flex-direction: column; gap: 16px; }
   .now-bar { display: grid; grid-template-columns: 1fr 1fr; }
   .now-cell { border-bottom: 1px solid var(--line); }

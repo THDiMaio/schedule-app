@@ -10,6 +10,16 @@ CITIES = {
     "dublin": ["Ha'penny Bridge night", "River Liffey Dublin night", "Samuel Beckett Bridge Dublin", "Temple Bar Dublin", "Custom House Dublin", "O'Connell Bridge Dublin", "Dublin"],
     "alpe-dhuez": ["Alpe d'Huez", "Alpe d'Huez ski resort", "Oisans mountains"],
 }
+SKIES = {
+    "clear-day": ["blue sky cumulus", "clear blue sky", "blue sky"],
+    "clear-night": ["starry night sky", "Milky Way night sky", "night sky stars"],
+    "clouds-day": ["cumulus clouds sky", "overcast sky clouds", "clouds sky"],
+    "clouds-night": ["night clouds moon", "moonlit clouds", "clouds night sky"],
+    "rain": ["rain clouds dark sky", "rain shower clouds", "rainy sky"],
+    "snow": ["snowfall", "snow falling trees", "snowstorm"],
+    "fog": ["fog landscape", "foggy morning", "mist fog"],
+    "storm": ["lightning storm night", "lightning", "thunderstorm"],
+}
 OUT = "web/img/cities"
 UA = {"User-Agent": "MasterScheduleApp/1.0 (personal schedule; https://github.com/THDiMaio/schedule-app)"}
 BAD = re.compile(r"painting|drawing|engraving|watercolou?r|lithograph|brocas|\b1[5-8]\d\d\b|collage|montage|composite|mosaic|map|flag|locator|logo|coat|\.svg|\.tif|\.png", re.I)
@@ -25,7 +35,7 @@ def get(url):
 def search(q):
     for extra in [" incategory:Featured_pictures", " incategory:Quality_images", ""]:
         params = {"action": "query", "format": "json", "generator": "search", "gsrsearch": q + extra, "gsrnamespace": "6",
-                  "gsrlimit": "15", "prop": "imageinfo", "iiprop": "url|size|extmetadata", "iiurlwidth": "1280"}
+                  "gsrlimit": "15", "prop": "imageinfo", "iiprop": "url|size|extmetadata", "iiurlwidth": "1920"}
         d = json.loads(get("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params)))
         pages = sorted((d.get("query", {}).get("pages") or {}).values(), key=lambda p: p.get("index", 99))
         for p in pages:
@@ -39,21 +49,25 @@ def search(q):
         time.sleep(1)
     return None
 
-os.makedirs(OUT, exist_ok=True)
-credits_path = os.path.join(OUT, "credits.json")
-credits = json.load(open(credits_path)) if os.path.exists(credits_path) else {}
-only = set(sys.argv[1:])
-for key, queries in CITIES.items():
-    if (only and key not in only) or (not only and key in credits and os.path.exists(f"{OUT}/{key}.jpg")):
-        continue
-    for q in queries:
-        hit = search(q)
-        if hit:
-            open(f"{OUT}/{key}.jpg", "wb").write(get(hit["thumb"]))
-            credits[key] = {k: hit[k] for k in ("title", "page", "artist", "license")}
-            print(key, "->", hit["title"], hit["license"]); break
-        time.sleep(1)
-    else:
-        print(key, "-> nothing found")
-    time.sleep(2)
-json.dump(credits, open(credits_path, "w"), indent=2, ensure_ascii=False)
+def run(items, OUT):
+  os.makedirs(OUT, exist_ok=True)
+  credits_path = os.path.join(OUT, "credits.json")
+  credits = json.load(open(credits_path)) if os.path.exists(credits_path) else {}
+  only = set(sys.argv[1:])
+  for key, queries in items.items():
+      if (only and key not in only) or (not only and key in credits and os.path.exists(f"{OUT}/{key}.jpg")):
+          continue
+      for q in queries:
+          hit = search(q)
+          if hit:
+              open(f"{OUT}/{key}.jpg", "wb").write(get(hit["thumb"]))
+              credits[key] = {k: hit[k] for k in ("title", "page", "artist", "license")}
+              print(key, "->", hit["title"], hit["license"]); break
+          time.sleep(1)
+      else:
+          print(key, "-> nothing found")
+      time.sleep(2)
+  json.dump(credits, open(credits_path, "w"), indent=2, ensure_ascii=False)
+
+run(CITIES, "web/img/cities")
+run(SKIES, "web/img/sky")

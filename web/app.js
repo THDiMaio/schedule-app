@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.0';
   const K = { cfg: 'ms.cfg', data: 'ms.data', sha: 'ms.sha', pending: 'ms.pending', notified: 'ms.notified', tab: 'ms.tab' };
   const DEFAULT_REPO = { owner: 'THDiMaio', repo: 'Ty-s-Master-Schedule', path: 'data.json', branch: 'main' };
 
@@ -14,11 +14,17 @@
     { id: 'todos', label: 'To-dos' },
     { id: 'calls', label: 'Calls' },
     { id: 'gym', label: 'Gym' },
+    { id: 'nightlife', label: 'Nightlife' },
     { id: 'travel', label: 'Travel' },
-    { id: 'work', label: 'Work' },
   ];
   const MOBILE_TABS = ['today', 'calendar', 'travel', 'todos', 'more'];
-  const CATS = { general: 'General', classes: 'Class', travel: 'Travel', work: 'Work', gym: 'Gym', calls: 'Call' };
+  const CATS = { general: 'General', classes: 'Class', travel: 'Travel', nightlife: 'Nightlife', gym: 'Gym', calls: 'Call' };
+  const NIGHTLIFE_LINKS = [
+    ['Resident Advisor', 'https://ra.co/events/es/madrid'],
+    ['Dice', 'https://dice.fm/browse/madrid'],
+    ['Xceed', 'https://xceed.me/en/madrid/events'],
+    ['Fever', 'https://feverup.com/en/madrid'],
+  ];
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -464,7 +470,19 @@
     },
 
 
-    work() { return categoryPage('work', 'Work', 'Shifts & hours', 'shift'); },
+    nightlife() {
+      const now = new Date();
+      const nights = occurrences(startOfDay(now), addDays(now, 180)).filter((o) => o.category === 'nightlife');
+      return `
+        ${header('Nightlife', 'Nights out', 'Reservations, clubs, festivals')}
+        <div class="grid">
+          <section class="card flush span-8"><div style="padding:16px 18px 4px"><h2 class="sec">Coming up<button class="link" data-action="add" data-cat="nightlife">Add</button></h2></div>
+            <ul class="list">${nights.map((o) => occRow(o, { showDate: true })).join('') || empty('Nothing booked yet.')}</ul></section>
+          <section class="card span-4"><h2 class="sec">What's on in Madrid</h2>
+            <div class="links" style="padding-top:0">${NIGHTLIFE_LINKS.map(([n, u]) => `<a class="btn-link" href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div>
+            <p class="hint" style="margin:14px 0 0">Daily DJ and club listings arrive in a later update.</p></section>
+        </div>`;
+    },
     gym() { return categoryPage('gym', 'Gym', 'Training', 'session'); },
 
     todos() {
@@ -517,7 +535,7 @@
         <ul class="list">${upcoming.map((o) => occRow(o, { showDate: true })).join('') || empty(`No ${noun}s scheduled. Tap + or tell Claude, e.g. “${cat === 'work' ? 'add a shift Tue 5–9pm' : 'gym Mon/Wed/Fri 8am'}”.`)}</ul></section>`;
   }
 
-  const legend = () => `<div class="hint" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:14px">${['classes', 'travel', 'work', 'gym', 'calls', 'general'].map((c) => `<span><i class="swatch c-${c}"></i> ${CATS[c]}</span>`).join('')}</div>`;
+  const legend = () => `<div class="hint" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:14px">${['classes', 'travel', 'nightlife', 'gym', 'calls', 'general'].map((c) => `<span><i class="swatch c-${c}"></i> ${CATS[c]}</span>`).join('')}</div>`;
 
   /* ================= Shell ================= */
   function renderShell() {
@@ -833,7 +851,7 @@
     const i = Number(ev.key);
     if (i >= 1 && i <= TABS.length) setTab(TABS[i - 1].id);
   });
-  $('#fab').addEventListener('click', () => openAdd({ date: state.tab === 'calendar' ? state.calSelected : undefined, cat: ['work', 'gym'].includes(state.tab) ? state.tab : undefined, kind: state.tab === 'todos' ? 'todo' : state.tab === 'calls' ? 'call' : 'event' }));
+  $('#fab').addEventListener('click', () => openAdd({ date: state.tab === 'calendar' ? state.calSelected : undefined, cat: ['gym', 'nightlife'].includes(state.tab) ? state.tab : undefined, kind: state.tab === 'todos' ? 'todo' : state.tab === 'calls' ? 'call' : 'event' }));
 
   /* ================= Boot ================= */
   render();

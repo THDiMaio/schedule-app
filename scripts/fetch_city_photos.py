@@ -11,14 +11,14 @@ CITIES = {
     "alpe-dhuez": ["Alpe d'Huez", "Alpe d'Huez ski resort", "Oisans mountains"],
 }
 SKIES = {
-    "clear-day": ["blue sky cumulus", "clear blue sky", "blue sky"],
-    "clear-night": ["starry night sky", "Milky Way night sky", "night sky stars"],
-    "clouds-day": ["cumulus clouds sky", "overcast sky clouds", "clouds sky"],
-    "clouds-night": ["night clouds moon", "moonlit clouds", "clouds night sky"],
-    "rain": ["rain clouds dark sky", "rain shower clouds", "rainy sky"],
-    "snow": ["snowfall", "snow falling trees", "snowstorm"],
-    "fog": ["fog landscape", "foggy morning", "mist fog"],
-    "storm": ["lightning storm night", "lightning", "thunderstorm"],
+    "clear-day": ["Midtown Manhattan skyline blue sky", "Manhattan skyline from Brooklyn day", "Lower Manhattan skyline daytime"],
+    "clear-night": ["Manhattan skyline at night", "Midtown Manhattan night skyline", "New York City skyline night"],
+    "clouds-day": ["Manhattan skyline cloudy", "New York skyline overcast", "Manhattan clouds skyline"],
+    "clouds-night": ["Manhattan skyline night clouds", "Empire State Building night clouds", "New York skyline dusk clouds"],
+    "rain": ["New York rain street", "Manhattan rainy day", "Times Square rain"],
+    "snow": ["New York City snow street", "Central Park snow Manhattan", "Manhattan snowstorm"],
+    "fog": ["Manhattan fog skyline", "New York fog skyline", "Empire State Building fog"],
+    "storm": ["lightning Manhattan", "lightning New York City", "Lightning Pritzerbe"],
 }
 OUT = "web/img/cities"
 UA = {"User-Agent": "MasterScheduleApp/1.0 (personal schedule; https://github.com/THDiMaio/schedule-app)"}

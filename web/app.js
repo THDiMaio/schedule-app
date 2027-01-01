@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '1.3.0';
+  const VERSION = '1.4.0';
   const K = { cfg: 'ms.cfg', data: 'ms.data', sha: 'ms.sha', pending: 'ms.pending', notified: 'ms.notified', tab: 'ms.tab' };
   const DEFAULT_REPO = { owner: 'THDiMaio', repo: 'Ty-s-Master-Schedule', path: 'data.json', branch: 'main' };
 
@@ -266,7 +266,12 @@
       const j = await r.json();
       state.weather = { t: Math.round(j.current.temperature_2m), code: j.current.weather_code, sunset: j.daily.sunset[0].slice(11, 16), hi: Math.round(j.daily.temperature_2m_max[0]), lo: Math.round(j.daily.temperature_2m_min[0]) };
       updateNowBar();
-    } catch { /* offline: bar just omits weather */ }
+    } catch {
+      state.weather = state.weather || { failed: true };
+      updateNowBar();
+      clearTimeout(loadWeather.retry);
+      loadWeather.retry = setTimeout(loadWeather, 60000);
+    }
   }
   const cToF = (c) => Math.round(c * 9 / 5 + 32);
 
@@ -330,9 +335,10 @@
     else if (nextTrip) nextHtml = `${esc(nextTrip.name)} <small>· ${esc(rel(dayDiff(now, nextTrip.s)))}</small>`;
     return `
       <div class="now-cell"><div class="now-label"><span class="live-dot"></span>${esc(s.home.city || 'Madrid')}</div><div class="now-value num">${esc(tzTime(s.home.tz))}</div></div>
+      ${(s.extraClocks || []).map((c) => `<div class="now-cell"><div class="now-label">${esc(c.label)}</div><div class="now-value num">${esc(tzTime(c.tz))}</div></div>`).join('')}
       <div class="now-cell"><div class="now-label">${esc(s.secondaryClock.label)}</div><div class="now-value num">${esc(tzTime(s.secondaryClock.tz))}</div></div>
-      <div class="now-cell"><div class="now-label">Weather</div><div class="now-value">${w ? `${w.t}° <small>${esc(WX[w.code] || '')} · ${cToF(w.t)}°F</small>` : '<small>—</small>'}</div></div>
-      <div class="now-cell"><div class="now-label">Sunset</div><div class="now-value num">${w ? esc(fmtTime(parse(`2000-01-01T${w.sunset}`))) : '<small>—</small>'}</div></div>
+      <div class="now-cell"><div class="now-label">Sunset</div><div class="now-value num">${w && !w.failed ? esc(fmtTime(parse(`2000-01-01T${w.sunset}`))) : '<small>—</small>'}</div></div>
+      <div class="now-cell now-wx"><div class="now-label">${esc(s.home.city || 'Madrid')} weather</div><div class="now-value">${w && !w.failed ? `${w.t}°C <small>${cToF(w.t)}°F · ${esc(WX[w.code] || '')} · H ${w.hi}° L ${w.lo}°</small>` : `<small>${w?.failed ? 'Unavailable' : 'Loading…'}</small>`}</div></div>
       <div class="now-cell"><div class="now-label">Next up</div><div class="now-value">${nextHtml}</div></div>`;
   }
   function updateNowBar() { const el = $('#now-bar'); if (el) el.innerHTML = nowBarInner(); }

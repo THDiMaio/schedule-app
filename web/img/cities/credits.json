@@ -1,0 +1,38 @@
+{
+  "madrid": {
+    "title": "File:Palacio Real de Madrid - 13.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Palacio_Real_de_Madrid_-_13.jpg",
+    "artist": "Carlos Delgado",
+    "license": "CC BY-SA 3.0"
+  },
+  "lisbon": {
+    "title": "File:Alfama, Lisbon (DSC03371).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Alfama,_Lisbon_(DSC03371).jpg",
+    "artist": "Matti Blume",
+    "license": "CC BY-SA 4.0"
+  },
+  "prague": {
+    "title": "File:Castillo de Praga, Praga, República Checa, 2022-07-01, DD 23-25 HDR.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Castillo_de_Praga,_Praga,_Rep%C3%BAblica_Checa,_2022-07-01,_DD_23-25_HDR.jpg",
+    "artist": "Diego Delso",
+    "license": "CC BY-SA 4.0"
+  },
+  "amsterdam": {
+    "title": "File:Water reflection of canal houses at blue hour in Damrak Amsterdam the Netherlands.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Water_reflection_of_canal_houses_at_blue_hour_in_Damrak_Amsterdam_the_Netherlands.jpg",
+    "artist": "Basile Morin",
+    "license": "CC BY-SA 4.0"
+  },
+  "dublin": {
+    "title": "File:The Ha'Penny Bridge Dublin - Samuel Frederick Brocas.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:The_Ha%27Penny_Bridge_Dublin_-_Samuel_Frederick_Brocas.jpg",
+    "artist": "Samuel Frederick Brocas",
+    "license": "Public domain"
+  },
+  "alpe-dhuez": {
+    "title": "File:View of Alpe d'Huez from Pic Blanc, Oz, 2026.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:View_of_Alpe_d%27Huez_from_Pic_Blanc,_Oz,_2026.jpg",
+    "artist": "DimiTalen",
+    "license": "CC0"
+  }
+}

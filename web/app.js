@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
   const K = { cfg: 'ms.cfg', data: 'ms.data', sha: 'ms.sha', pending: 'ms.pending', notified: 'ms.notified', tab: 'ms.tab' };
   const DEFAULT_REPO = { owner: 'THDiMaio', repo: 'Ty-s-Master-Schedule', path: 'data.json', branch: 'main' };
 
@@ -34,7 +34,7 @@
   const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
   const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-  const EMPTY = { schemaVersion: 1, settings: {}, terms: [], classes: [], trips: [], events: [], todos: [], calls: [] };
+  const EMPTY = { schemaVersion: 1, settings: {}, terms: [], classes: [], trips: [], events: [], todos: [], calls: [], reminders: [] };
 
   const state = {
     cfg: load(K.cfg, null),
@@ -291,6 +291,12 @@
       ${t.category && t.category !== 'general' ? `<div class="row-meta">${esc(CATS[t.category] || t.category)}</div>` : ''}</div>
       ${due ? `<div class="row-right ${n < 0 && !t.done ? 'due-late' : ''}">${esc(n <= 1 && n >= -1 ? rel(n) : fmtShort(due))}</div>` : ''}</li>`;
   }
+  function reminderRow(r) {
+    return `<li class="row ${r.done ? 'done' : ''}">
+      <button class="check ${r.done ? 'on' : ''}" data-action="toggle-reminder" data-id="${esc(r.id)}" aria-label="Done"></button>
+      <div class="row-main clickable" data-action="edit-reminder" data-id="${esc(r.id)}" style="cursor:pointer"><div class="row-title">${esc(r.text)}</div>
+      ${r.notes ? `<div class="row-meta">${esc(r.notes)}</div>` : ''}</div></li>`;
+  }
   function callRow(c) {
     const w = parse(c.when);
     return `<li class="row ${c.done ? 'done' : ''}">
@@ -317,10 +323,11 @@
     const s = settings();
     const w = state.weather;
     const now = new Date();
-    const next = occurrences(now, addDays(now, 14)).find((o) => !o.allDay && o.start > now);
+    const upcoming = occurrences(now, addDays(now, 14));
+    const next = upcoming.find((o) => !o.allDay && o.start > now) || upcoming.find((o) => o.allDay && o.start >= addDays(startOfDay(now), 1));
     const nextTrip = tripsSorted().find((t) => t.s && t.s >= startOfDay(now));
     let nextHtml = '<small>Nothing scheduled</small>';
-    if (next) nextHtml = `${esc(next.title)} <small>· in ${esc(countdown(next.start - now))}</small>`;
+    if (next) nextHtml = `${esc(next.title)} <small>· ${next.allDay ? esc(rel(dayDiff(now, next.start))) : 'in ' + esc(countdown(next.start - now))}</small>`;
     else if (nextTrip) nextHtml = `${esc(nextTrip.name)} <small>· ${esc(rel(dayDiff(now, nextTrip.s)))}</small>`;
     return `
       <div class="now-cell"><div class="now-label"><span class="live-dot"></span>${esc(s.home.city || 'Madrid')}</div><div class="now-value num">${esc(tzTime(s.home.tz))}</div></div>
@@ -361,6 +368,9 @@
               <ul class="list">${week.map((o) => occRow(o, { showDate: true })).join('') || empty('A clear week.')}</ul></section>
           </div>
           <div class="span-5 stack">
+            <section class="card"><h2 class="sec">Reminders</h2>
+              <form class="inline-add" data-form="reminder-quick" style="margin-bottom:6px"><input class="input" name="text" placeholder="Add a reminder…" autocomplete="off"><button class="btn ghost">Add</button></form>
+              <ul class="list">${(D().reminders || []).filter((r) => !r.done).map(reminderRow).join('') || empty('No reminders.')}</ul></section>
             <section class="card"><h2 class="sec">To-dos<button class="link" data-action="tab" data-tab="todos">All</button></h2>
               <ul class="list">${todos.slice(0, 6).map(todoRow).join('') || empty('All clear.')}</ul></section>
             <section class="card"><h2 class="sec">Trips<button class="link" data-action="tab" data-tab="travel">All</button></h2>
@@ -635,13 +645,15 @@
 
   function openAdd({ date, cat, kind = 'event' } = {}) {
     const body = (k) => k === 'event' ? eventForm({ _date: date, category: cat })
+      : k === 'reminder' ? `<div class="field"><label>Reminder</label><input class="input" name="text" required></div>
+          <div class="field"><label>Notes (optional)</label><input class="input" name="notes"></div>`
       : k === 'todo' ? `<div class="field"><label>To-do</label><input class="input" name="text" required></div>
           <div class="field-row"><div class="field"><label>Due</label><input class="input" type="date" name="due" value="${esc(date || '')}"></div><div class="field"><label>Area</label>${catSelect(cat || 'general')}</div></div>`
       : `<div class="field"><label>Who</label><input class="input" name="who" required></div>
           <div class="field"><label>When (optional)</label><input class="input" type="datetime-local" name="when" value="${date ? date + 'T12:00' : ''}"></div>
           <div class="field"><label>Notes</label><input class="input" name="notes"></div>`;
     const draw = (k) => modal(`<h3>Add</h3>
-      <div class="seg">${[['event', 'Event'], ['todo', 'To-do'], ['call', 'Call']].map(([v, l]) => `<button type="button" class="${k === v ? 'on' : ''}" data-kind="${v}">${l}</button>`).join('')}</div>
+      <div class="seg">${[['event', 'Event'], ['todo', 'To-do'], ['reminder', 'Reminder'], ['call', 'Call']].map(([v, l]) => `<button type="button" class="${k === v ? 'on' : ''}" data-kind="${v}">${l}</button>`).join('')}</div>
       <form data-form="add-${k}">${body(k)}<div class="modal-actions"><button type="button" class="btn ghost" data-action="close-modal">Cancel</button><button class="btn red">Add</button></div></form>`,
       (root) => {
         root.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => draw(b.dataset.kind)));
@@ -697,6 +709,15 @@
       <div class="field"><label>When</label><input class="input" type="datetime-local" name="when" value="${esc(c.when && /T/.test(c.when) ? c.when : c.when ? c.when + 'T12:00' : '')}"></div>
       <div class="field"><label>Notes</label><input class="input" name="notes" value="${esc(c.notes || '')}"></div>
       <div class="modal-actions"><button type="button" class="btn danger" data-action="delete" data-coll="calls" data-id="${esc(id)}">Delete</button><span class="spacer"></span>
+      <button type="button" class="btn ghost" data-action="close-modal">Cancel</button><button class="btn red">Save</button></div></form>`);
+  }
+  function openReminder(id) {
+    const r = (D().reminders || []).find((x) => x.id === id);
+    if (!r) return;
+    modal(`<h3>Reminder</h3><form data-form="edit-reminder" data-id="${esc(id)}">
+      <div class="field"><label>Reminder</label><input class="input" name="text" value="${esc(r.text)}" required></div>
+      <div class="field"><label>Notes</label><input class="input" name="notes" value="${esc(r.notes || '')}"></div>
+      <div class="modal-actions"><button type="button" class="btn danger" data-action="delete" data-coll="reminders" data-id="${esc(id)}">Delete</button><span class="spacer"></span>
       <button type="button" class="btn ghost" data-action="close-modal">Cancel</button><button class="btn red">Save</button></div></form>`);
   }
   function openMore() {
@@ -764,6 +785,8 @@
     'edit-trip': (el) => openTrip(el.dataset.id),
     'edit-todo': (el) => openTodo(el.dataset.id),
     'edit-call': (el) => openCall(el.dataset.id),
+    'edit-reminder': (el) => openReminder(el.dataset.id),
+    'toggle-reminder': (el) => { const r = D().reminders.find((x) => x.id === el.dataset.id); mutate({ op: 'update', coll: 'reminders', id: r.id, patch: { done: !r.done } }, `${r.done ? 'Reopen' : 'Done'} reminder: ${r.text}`); },
     'toggle-todo': (el) => { const t = D().todos.find((x) => x.id === el.dataset.id); mutate({ op: 'update', coll: 'todos', id: t.id, patch: { done: !t.done } }, `${t.done ? 'Reopen' : 'Complete'} to-do: ${t.text}`); },
     'toggle-call': (el) => { const c = D().calls.find((x) => x.id === el.dataset.id); mutate({ op: 'update', coll: 'calls', id: c.id, patch: { done: !c.done } }, `${c.done ? 'Reopen' : 'Done'} call: ${c.who}`); },
     delete: (el) => { if (!confirm('Delete this?')) return; mutate({ op: 'remove', coll: el.dataset.coll, id: el.dataset.id }, `Delete from ${el.dataset.coll}`); closeModal(); toast('Deleted'); },
@@ -804,6 +827,9 @@
     'todo-quick'(f) { const v = Object.fromEntries(new FormData(f)); if (!v.text.trim()) return; mutate({ op: 'add', coll: 'todos', item: { id: uid('todo'), text: v.text.trim(), due: v.due || null, category: 'general', done: false } }, `Add to-do: ${v.text}`); },
     'edit-todo'(f) { const v = Object.fromEntries(new FormData(f)); mutate({ op: 'update', coll: 'todos', id: f.dataset.id, patch: { text: v.text.trim(), due: v.due || null, category: v.category } }, `Edit to-do: ${v.text}`); closeModal(); },
     'add-call'(f) { const v = Object.fromEntries(new FormData(f)); mutate({ op: 'add', coll: 'calls', item: { id: uid('call'), who: v.who.trim(), when: v.when || null, notes: v.notes.trim() || null, done: false } }, `Add call: ${v.who}`); closeModal(); toast('Added'); },
+    'reminder-quick'(f) { const v = Object.fromEntries(new FormData(f)); if (!v.text.trim()) return; mutate({ op: 'add', coll: 'reminders', item: { id: uid('rem'), text: v.text.trim(), notes: null, done: false } }, `Add reminder: ${v.text}`); },
+    'add-reminder'(f) { const v = Object.fromEntries(new FormData(f)); mutate({ op: 'add', coll: 'reminders', item: { id: uid('rem'), text: v.text.trim(), notes: v.notes.trim() || null, done: false } }, `Add reminder: ${v.text}`); closeModal(); toast('Added'); },
+    'edit-reminder'(f) { const v = Object.fromEntries(new FormData(f)); mutate({ op: 'update', coll: 'reminders', id: f.dataset.id, patch: { text: v.text.trim(), notes: v.notes.trim() || null } }, `Edit reminder: ${v.text}`); closeModal(); },
     'call-quick'(f) { const v = Object.fromEntries(new FormData(f)); if (!v.who.trim()) return; mutate({ op: 'add', coll: 'calls', item: { id: uid('call'), who: v.who.trim(), when: v.when || null, notes: null, done: false } }, `Add call: ${v.who}`); },
     'edit-call'(f) { const v = Object.fromEntries(new FormData(f)); mutate({ op: 'update', coll: 'calls', id: f.dataset.id, patch: { who: v.who.trim(), when: v.when || null, notes: v.notes.trim() || null } }, `Edit call: ${v.who}`); closeModal(); },
     trip(f) {

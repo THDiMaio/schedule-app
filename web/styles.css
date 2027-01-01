@@ -168,6 +168,9 @@ h2.sec .link:hover { color: var(--text); }
 /* ---------- Trips ---------- */
 .trips { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 .trip { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.trip { overflow: hidden; }
+.trip-img { margin: -18px -18px 4px; height: 150px; background: var(--panel-2) center/cover no-repeat; position: relative; }
+.trip-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(19,19,21,0) 50%, rgba(19,19,21,.9) 100%); }
 .trip-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .trip-name { font-size: 18px; font-weight: 650; letter-spacing: -0.015em; }
 .trip-count { font-size: 13px; color: var(--red-soft); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }

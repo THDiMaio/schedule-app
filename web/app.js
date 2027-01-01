@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '1.5.0';
+  const VERSION = '1.6.0';
   const K = { cfg: 'ms.cfg', data: 'ms.data', sha: 'ms.sha', pending: 'ms.pending', notified: 'ms.notified', tab: 'ms.tab' };
   const DEFAULT_REPO = { owner: 'THDiMaio', repo: 'Ty-s-Master-Schedule', path: 'data.json', branch: 'main' };
 
@@ -60,6 +60,22 @@
     if (!m) return null;
     return new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0);
   };
+  const DEVICE_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  /** Wall-clock time in a named zone (e.g. a flight leaving JFK) -> real instant. */
+  const parseTz = (str, tz) => {
+    const d = parse(str);
+    if (!d || !tz || !/T/.test(str) || tz === DEVICE_TZ) return d;
+    const guess = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes());
+    const offsetAt = (t) => {
+      const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+      return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - t;
+    };
+    let t = guess - offsetAt(guess);
+    t = guess - offsetAt(t);
+    return new Date(t);
+  };
+  const tzCity = (tz) => (tz || '').split('/').pop().replace(/_/g, ' ');
+  const fmtIn = (d, tz) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz });
   const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, d.getHours(), d.getMinutes());
   const dayDiff = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / 86400000);
@@ -97,13 +113,13 @@
       if (o.start < to && end >= from) out.push(o);
     };
     for (const e of data.events || []) {
-      const s = parse(e.start);
+      const s = parseTz(e.start, e.tz);
       if (!s) continue;
       const allDay = !!e.allDay || !/T/.test(e.start);
-      let en = parse(e.end);
+      let en = parseTz(e.end, e.endTz || e.tz);
       if (allDay && en) en = new Date(en.getFullYear(), en.getMonth(), en.getDate(), 23, 59);
       const dur = en ? en - s : 0;
-      const base = { title: e.title, allDay, category: CATS[e.category] ? e.category : 'general', location: e.location, notes: e.notes, src: { type: 'event', id: e.id }, remind: e.remind };
+      const base = { title: e.title, allDay, category: CATS[e.category] ? e.category : 'general', location: e.location, notes: e.notes, src: { type: 'event', id: e.id }, remind: e.remind, tz: e.tz, endTz: e.endTz || e.tz };
       if (e.repeat && e.repeat.freq) {
         const until = parse(e.repeat.until) ? addDays(parse(e.repeat.until), 1) : to;
         const days = e.repeat.freq === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : normDays(e.repeat.days?.length ? e.repeat.days : [s.getDay()]);
@@ -318,7 +334,8 @@
   const catBar = (cat) => `<span class="bar c-${esc(cat)}"></span>`;
   function occRow(o, { showDate = false } = {}) {
     const time = o.allDay ? 'All day' : fmtTime(o.start);
-    const meta = [showDate ? fmtDay(o.start) : '', CATS[o.category] || '', o.location].filter(Boolean).join(' · ');
+    const away = !o.allDay && o.tz && o.tz !== DEVICE_TZ ? `${fmtIn(o.start, o.tz)} ${tzCity(o.tz)} time` : '';
+    const meta = [showDate ? fmtDay(o.start) : '', away, CATS[o.category] || '', o.location].filter(Boolean).join(' · ');
     const multi = o.end && dayDiff(o.start, o.end) > 0 ? `until ${fmtShort(o.end)}` : o.end && !o.allDay ? `– ${fmtTime(o.end)}` : '';
     return `<li class="row clickable" data-action="open-occ" data-type="${o.src.type}" data-id="${esc(o.src.id)}">
       ${catBar(o.category)}<div class="row-time">${esc(time)}</div>
@@ -501,7 +518,9 @@
         const yy = (d) => `${String(d.getFullYear()).slice(2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
         const gf = `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from Madrid to ${t.place}${t.start ? ` on ${t.start}` : ''}${t.end ? ` returning ${t.end}` : ''}`)}`;
         const sky = t.iata ? `https://www.skyscanner.net/transport/flights/mad/${t.iata.toLowerCase()}/${t.s ? yy(t.s) + '/' : ''}${t.s && t.e ? yy(t.e) + '/' : ''}` : null;
+        const img = t.image || (t.city ? `img/cities/${t.city}.jpg` : '');
         return `<article class="trip">
+          ${img ? `<div class="trip-img" style="background-image:url('${esc(img)}')"></div>` : ''}
           <div class="trip-top"><div class="trip-name">${esc(t.name)}</div>${n !== null ? `<div class="trip-count">${n <= 0 ? 'Now' : esc(rel(n))}</div>` : ''}</div>
           <div class="trip-place">${esc(t.place || '')}</div>
           <div class="trip-dates ${t.s ? '' : 'tbd'}">${t.s ? `${esc(fmtDay(t.s))}${t.e ? ' – ' + esc(fmtDay(t.e)) : ''}${nights ? ` · ${nights} night${nights === 1 ? '' : 's'}` : ''}${t.tentative ? ' · tentative' : ''}` : 'Dates TBD'}</div>

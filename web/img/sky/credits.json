@@ -1,50 +1,62 @@
 {
- "clear-day": {
-  "title": "File:Lower Manhattan from Governors Island with a fishing boat (46294p).jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Governors_Island_with_a_fishing_boat_(46294p).jpg",
-  "artist": "Rhododendrites",
-  "license": "CC BY-SA 4.0"
- },
- "clear-night": {
-  "title": "File:Long Island City New York May 2015 panorama 3.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Long_Island_City_New_York_May_2015_panorama_3.jpg",
-  "artist": "King of Hearts",
-  "license": "CC BY-SA 3.0"
- },
- "rain": {
-  "title": "File:Volkswagen in the rain, near Central Park, New York City, 2015.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Volkswagen_in_the_rain,_near_Central_Park,_New_York_City,_2015.jpg",
-  "artist": "Andromeda2064",
-  "license": "CC BY-SA 4.0"
- },
- "snow": {
-  "title": "File:Battery Park City New York January 2018 002.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Battery_Park_City_New_York_January_2018_002.jpg",
-  "artist": "King of Hearts",
-  "license": "CC BY-SA 4.0"
- },
- "fog": {
-  "title": "File:Lower Manhattan from Jersey City December 2017 001.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Jersey_City_December_2017_001.jpg",
-  "artist": "King of Hearts",
-  "license": "CC BY-SA 4.0"
- },
- "dusk": {
-  "title": "File:View of Empire State Building from Rockefeller Center New York City dllu.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:View_of_Empire_State_Building_from_Rockefeller_Center_New_York_City_dllu.jpg",
-  "artist": "Dllu",
-  "license": "CC BY-SA 4.0"
- },
- "clouds-night": {
-  "title": "File:Lower Manhattan from Governors Island August 2017 panorama.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Governors_Island_August_2017_panorama.jpg",
-  "artist": "King of Hearts",
-  "license": "CC BY-SA 4.0"
- },
- "storm": {
-  "title": "File:Lightning Strikes One World Trade Center July 6, 2021 (51297737084).jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Lightning_Strikes_One_World_Trade_Center_July_6,_2021_(51297737084).jpg",
-  "artist": "Anthony Quintano from Mount Laurel, United States",
-  "license": "CC BY 2.0"
- }
+  "clear-day": {
+    "title": "File:Lower Manhattan from Governors Island with a fishing boat (46294p).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Governors_Island_with_a_fishing_boat_(46294p).jpg",
+    "artist": "Rhododendrites",
+    "license": "CC BY-SA 4.0"
+  },
+  "clear-night": {
+    "title": "File:Long Island City New York May 2015 panorama 3.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Long_Island_City_New_York_May_2015_panorama_3.jpg",
+    "artist": "King of Hearts",
+    "license": "CC BY-SA 3.0"
+  },
+  "rain": {
+    "title": "File:Volkswagen in the rain, near Central Park, New York City, 2015.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Volkswagen_in_the_rain,_near_Central_Park,_New_York_City,_2015.jpg",
+    "artist": "Andromeda2064",
+    "license": "CC BY-SA 4.0"
+  },
+  "snow": {
+    "title": "File:Battery Park City New York January 2018 002.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Battery_Park_City_New_York_January_2018_002.jpg",
+    "artist": "King of Hearts",
+    "license": "CC BY-SA 4.0"
+  },
+  "fog": {
+    "title": "File:Lower Manhattan from Jersey City December 2017 001.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Jersey_City_December_2017_001.jpg",
+    "artist": "King of Hearts",
+    "license": "CC BY-SA 4.0"
+  },
+  "dusk": {
+    "title": "File:View of Empire State Building from Rockefeller Center New York City dllu.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:View_of_Empire_State_Building_from_Rockefeller_Center_New_York_City_dllu.jpg",
+    "artist": "Dllu",
+    "license": "CC BY-SA 4.0"
+  },
+  "clouds-night": {
+    "title": "File:Lower Manhattan from Governors Island August 2017 panorama.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Governors_Island_August_2017_panorama.jpg",
+    "artist": "King of Hearts",
+    "license": "CC BY-SA 4.0"
+  },
+  "storm": {
+    "title": "File:Lightning Strikes One World Trade Center July 6, 2021 (51297737084).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lightning_Strikes_One_World_Trade_Center_July_6,_2021_(51297737084).jpg",
+    "artist": "Anthony Quintano from Mount Laurel, United States",
+    "license": "CC BY 2.0"
+  },
+  "dawn": {
+    "title": "File:Brooklyn Bridge Sunrise Fog (Unsplash).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge_Sunrise_Fog_(Unsplash).jpg",
+    "artist": "Emanuel Hahn hahnbo",
+    "license": "CC0"
+  },
+  "clouds-day": {
+    "title": "File:Lower Manhattan from Governors Island with a fishing boat (46294p).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Governors_Island_with_a_fishing_boat_(46294p).jpg",
+    "artist": "Rhododendrites",
+    "license": "CC BY-SA 4.0"
+  }
 }

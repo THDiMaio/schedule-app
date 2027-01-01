@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '1.8.0';
+  const VERSION = '1.9.0';
   const K = { cfg: 'ms.cfg', data: 'ms.data', sha: 'ms.sha', pending: 'ms.pending', notified: 'ms.notified', tab: 'ms.tab' };
   const DEFAULT_REPO = { owner: 'THDiMaio', repo: 'Ty-s-Master-Schedule', path: 'data.json', branch: 'main' };
 
@@ -441,8 +441,9 @@
         nextTrip ? `next trip <strong style="color:var(--text)">${esc(nextTrip.name)}</strong> ${rel(dayDiff(now, nextTrip.s))}` : '',
       ].filter(Boolean).join(' · ');
       return `
-        ${heroHeader(`${greet}${name}`, now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), subBits)}
-        ${nowBar()}
+        <section class="sky"><canvas id="sky-canvas" aria-hidden="true"></canvas>
+          <div class="sky-inner">${heroHeader(`${greet}${name}`, now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), subBits)}
+          ${nowBar()}</div><div class="sky-label" id="sky-label">${esc(window.liveSky?.label || '')}</div></section>
         <div class="grid">
           <div class="span-7 stack">
             <section class="card flush"><div style="padding:16px 18px 4px"><h2 class="sec">Today<button class="link" data-action="add" data-date="${ymd(today)}">Add</button></h2></div>
@@ -544,7 +545,7 @@
           </div></article>`;
       };
       return `
-        ${header('Travel', 'Trips', `Based at ${esc(settings().home.name)}`)}
+        ${header('Travel', 'Trips')}
         <div class="stats">
           <div class="stat"><div class="stat-value">${trips.length}</div><div class="stat-label">Trips planned</div></div>
           <div class="stat"><div class="stat-value red">${next ? Math.max(0, dayDiff(now, next.s)) : '—'}</div><div class="stat-label">${next ? `Days to ${esc(next.name)}` : 'No dated trips'}</div></div>
@@ -957,6 +958,7 @@
   $('#fab').addEventListener('click', () => openAdd({ date: state.tab === 'calendar' ? state.calSelected : undefined, cat: ['gym', 'nightlife'].includes(state.tab) ? state.tab : undefined, kind: state.tab === 'todos' ? 'todo' : state.tab === 'calls' ? 'call' : 'event' }));
 
   /* ================= Boot ================= */
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   render();
   if (state.cfg?.token) { sync(); loadWeather(); scheduleReminders(); }
   setInterval(() => { updateNowBar(); }, 30000);

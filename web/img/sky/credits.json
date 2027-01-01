@@ -28,5 +28,29 @@
     "page": "https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Jersey_City_December_2017_001.jpg",
     "artist": "King of Hearts",
     "license": "CC BY-SA 4.0"
+  },
+  "dusk": {
+    "title": "File:View of Empire State Building from Rockefeller Center New York City dllu.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:View_of_Empire_State_Building_from_Rockefeller_Center_New_York_City_dllu.jpg",
+    "artist": "Dllu",
+    "license": "CC BY-SA 4.0"
+  },
+  "clouds-day": {
+    "title": "File:Air Canada Express (Jazz) Embraer E175SU Landing at Laguardia Airport.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Air_Canada_Express_(Jazz)_Embraer_E175SU_Landing_at_Laguardia_Airport.jpg",
+    "artist": "Glenn Beltz",
+    "license": "CC BY 4.0"
+  },
+  "clouds-night": {
+    "title": "File:Lower Manhattan from Governors Island August 2017 panorama.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Governors_Island_August_2017_panorama.jpg",
+    "artist": "King of Hearts",
+    "license": "CC BY-SA 4.0"
+  },
+  "storm": {
+    "title": "File:Lightning Strikes One World Trade Center July 6, 2021 (51297737084).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Lightning_Strikes_One_World_Trade_Center_July_6,_2021_(51297737084).jpg",
+    "artist": "Anthony Quintano from Mount Laurel, United States",
+    "license": "CC BY 2.0"
   }
 }

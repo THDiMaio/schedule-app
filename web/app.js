@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '1.7.0';
+  const VERSION = '1.7.1';
   const K = { cfg: 'ms.cfg', data: 'ms.data', sha: 'ms.sha', pending: 'ms.pending', notified: 'ms.notified', tab: 'ms.tab' };
   const DEFAULT_REPO = { owner: 'THDiMaio', repo: 'Ty-s-Master-Schedule', path: 'data.json', branch: 'main' };
 
@@ -340,7 +340,9 @@
     'alpe-dhuez': ["Alpe_d'Huez", 'Oisans'],
   };
   const BAD_IMG = /collage|montage|composite|mosaic|map|flag|locator|logo|coat_of_arms|\.svg/i;
-  const cityImgs = load('ms.cityimg', {});
+  const cityImgs = load('ms.cityimg2', {});
+  localStorage.removeItem('ms.cityimg');
+  const canLoad = (url) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth > 0); i.onerror = () => ok(false); i.src = url; setTimeout(() => ok(false), 15000); });
   const cityPending = {};
   function cityImage(trip) {
     const key = trip.city || trip.id;
@@ -359,10 +361,17 @@
         const j = await r.json();
         const src = j.originalimage?.source, th = j.thumbnail?.source;
         if (!src || BAD_IMG.test(src) || (j.originalimage.width < j.originalimage.height)) continue;
-        const url = th && j.originalimage.width >= 1000 ? th.replace(/\/\d+px-/, '/1000px-') : src;
+        const candidates = [];
+        if (th && /\/\d+px-/.test(th) && j.originalimage.width > 1280) candidates.push(th.replace(/\/\d+px-/, '/1280px-'));
+        if (th && /\/\d+px-/.test(th) && j.originalimage.width > 960) candidates.push(th.replace(/\/\d+px-/, '/960px-'));
+        candidates.push(src);
+        if (th) candidates.push(th);
+        let url = null;
+        for (const c of candidates) if (await canLoad(c)) { url = c; break; }
+        if (!url) continue;
         cityImgs[key] = { url, page: j.content_urls?.desktop?.page || '', title: j.title, at: Date.now() };
-        save('ms.cityimg', cityImgs);
-        document.querySelectorAll(`[data-cityimg="${CSS.escape(key)}"]`).forEach((el) => { el.style.backgroundImage = `url("${url}")`; });
+        save('ms.cityimg2', cityImgs);
+        document.querySelectorAll(`[data-cityimg="${CSS.escape(key)}"]`).forEach((el) => { el.style.backgroundImage = `url("${url}")`; if (!el.querySelector('.trip-credit')) el.insertAdjacentHTML('beforeend', `<a class="trip-credit" href="${esc(cityImgs[key].page)}" target="_blank" rel="noopener">Photo: Wikipedia</a>`); });
         return;
       } catch { /* try next */ }
     }

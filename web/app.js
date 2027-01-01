@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '1.7.1';
+  const VERSION = '1.8.0';
   const K = { cfg: 'ms.cfg', data: 'ms.data', sha: 'ms.sha', pending: 'ms.pending', notified: 'ms.notified', tab: 'ms.tab' };
   const DEFAULT_REPO = { owner: 'THDiMaio', repo: 'Ty-s-Master-Schedule', path: 'data.json', branch: 'main' };
 
@@ -330,51 +330,14 @@
   }
   const cToF = (c) => Math.round(c * 9 / 5 + 32);
 
-  /* ================= City photos (resolved on-device from Wikipedia) ================= */
-  const CITY_WIKI = {
-    madrid: ['Gran_Vía_(Madrid)', 'Royal_Palace_of_Madrid', 'Puerta_de_Alcalá'],
-    lisbon: ['Praça_do_Comércio', 'Alfama', 'Belém_Tower'],
-    prague: ['Charles_Bridge', 'Prague_Castle', 'Old_Town_Square'],
-    amsterdam: ['Canals_of_Amsterdam', 'Herengracht', 'Prinsengracht'],
-    dublin: ["Ha'penny_Bridge", 'Temple_Bar,_Dublin', 'Trinity_College_Dublin'],
-    'alpe-dhuez': ["Alpe_d'Huez", 'Oisans'],
-  };
-  const BAD_IMG = /collage|montage|composite|mosaic|map|flag|locator|logo|coat_of_arms|\.svg/i;
-  const cityImgs = load('ms.cityimg2', {});
-  localStorage.removeItem('ms.cityimg');
-  const canLoad = (url) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth > 0); i.onerror = () => ok(false); i.src = url; setTimeout(() => ok(false), 15000); });
-  const cityPending = {};
+  /* ================= City photos (stored with the app, see img/cities/credits.json) ================= */
+  let cityCredits = null;
+  fetch('img/cities/credits.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => { cityCredits = j; if (state.tab === 'travel' && state.cfg?.token) render(); }).catch(() => {});
+  localStorage.removeItem('ms.cityimg'); localStorage.removeItem('ms.cityimg2');
   function cityImage(trip) {
     const key = trip.city || trip.id;
-    const hit = cityImgs[key];
-    if (hit && Date.now() - hit.at < 30 * 864e5) return hit;
-    if (!trip.wiki && !CITY_WIKI[key] && /TBD/i.test(trip.place || '')) return null;
-    if (!cityPending[key]) cityPending[key] = resolveCity(key, trip.wiki ? [trip.wiki] : CITY_WIKI[key] || [(trip.place || trip.name || '').split(',')[0].trim().replace(/ /g, '_')]);
-    return hit || null;
-  }
-  async function resolveCity(key, titles) {
-    for (const t of titles) {
-      if (!t) continue;
-      try {
-        const r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t)}`);
-        if (!r.ok) continue;
-        const j = await r.json();
-        const src = j.originalimage?.source, th = j.thumbnail?.source;
-        if (!src || BAD_IMG.test(src) || (j.originalimage.width < j.originalimage.height)) continue;
-        const candidates = [];
-        if (th && /\/\d+px-/.test(th) && j.originalimage.width > 1280) candidates.push(th.replace(/\/\d+px-/, '/1280px-'));
-        if (th && /\/\d+px-/.test(th) && j.originalimage.width > 960) candidates.push(th.replace(/\/\d+px-/, '/960px-'));
-        candidates.push(src);
-        if (th) candidates.push(th);
-        let url = null;
-        for (const c of candidates) if (await canLoad(c)) { url = c; break; }
-        if (!url) continue;
-        cityImgs[key] = { url, page: j.content_urls?.desktop?.page || '', title: j.title, at: Date.now() };
-        save('ms.cityimg2', cityImgs);
-        document.querySelectorAll(`[data-cityimg="${CSS.escape(key)}"]`).forEach((el) => { el.style.backgroundImage = `url("${url}")`; if (!el.querySelector('.trip-credit')) el.insertAdjacentHTML('beforeend', `<a class="trip-credit" href="${esc(cityImgs[key].page)}" target="_blank" rel="noopener">Photo: Wikipedia</a>`); });
-        return;
-      } catch { /* try next */ }
-    }
+    const c = cityCredits?.[key];
+    return c ? { url: `img/cities/${key}.jpg`, page: c.page, credit: [c.artist, c.license].filter(Boolean).join(' · ') } : null;
   }
 
   /* ================= Rendering helpers ================= */
@@ -567,7 +530,7 @@
         const sky = t.iata ? `https://www.skyscanner.net/transport/flights/mad/${t.iata.toLowerCase()}/${t.s ? yy(t.s) + '/' : ''}${t.s && t.e ? yy(t.e) + '/' : ''}` : null;
         const ci = t.image ? { url: t.image } : cityImage(t);
         return `<article class="trip">
-          <div class="trip-img" data-cityimg="${esc(t.city || t.id)}" style="${ci ? `background-image:url('${esc(ci.url)}')` : ''}">${ci?.page ? `<a class="trip-credit" href="${esc(ci.page)}" target="_blank" rel="noopener">Photo: Wikipedia</a>` : ''}</div>
+          <div class="trip-img" style="${ci ? `background-image:url('${esc(ci.url)}')` : ''}">${ci?.page ? `<a class="trip-credit" href="${esc(ci.page)}" target="_blank" rel="noopener" title="${esc(ci.credit || '')}">Photo: ${esc((ci.credit || 'Wikimedia Commons').split(' · ')[0] || 'Wikimedia Commons')}</a>` : ''}</div>
           <div class="trip-top"><div class="trip-name">${esc(t.name)}</div>${n !== null ? `<div class="trip-count">${n <= 0 ? 'Now' : esc(rel(n))}</div>` : ''}</div>
           <div class="trip-place">${esc(t.place || '')}</div>
           <div class="trip-dates ${t.s ? '' : 'tbd'}">${t.s ? `${esc(fmtDay(t.s))}${t.e ? ' – ' + esc(fmtDay(t.e)) : ''}${nights ? ` · ${nights} night${nights === 1 ? '' : 's'}` : ''}${t.tentative ? ' · tentative' : ''}` : 'Dates TBD'}</div>

@@ -69,8 +69,9 @@
     return now > rise && now < set ? 'day' : 'night';
   }
   sky.phase = phase;
+  const starNight = () => phase() === 'night' && ['clear', 'clouds'].includes(sky.kind);
   function photoFor() {
-    if (!photoKeys) return null;
+    if (!photoKeys || starNight()) return null;
     const ph = phase(), dn = ph === 'night' ? 'night' : 'day', k = sky.kind;
     const gold = ph === 'dawn' || ph === 'dusk' ? [ph, ph === 'dawn' ? 'dusk' : 'dawn'] : [];
     const order = { clear: [...gold, `clear-${dn}`, `clouds-${dn}`], clouds: [`clouds-${dn}`, ...gold, `clear-${dn}`], rain: ['rain', `clouds-${dn}`], storm: ['storm', 'rain', `clouds-${dn}`], snow: ['snow', `clouds-${dn}`], fog: ['fog', `clouds-${dn}`] }[k] || [`clear-${dn}`];
@@ -100,12 +101,21 @@
   }
 
   /* ---------- scene ---------- */
-  let lastCanvas = null, W = 0, H = 0, dpr = 1, stars = [], clouds = [], drops = [], flakes = [], fogs = [], flash = 0, t0 = performance.now();
+  let lastCanvas = null, W = 0, H = 0, dpr = 1, stars = [], milky = [], meteors = [], skyline = null, nextMeteor = 0, clouds = [], drops = [], flakes = [], fogs = [], flash = 0, t0 = performance.now();
   const rnd = (a, b) => a + Math.random() * (b - a);
   function build() {
     const n = (W * H) / 9000;
     const night = !sky.isDay;
     stars = night && sky.cloud < 90 && !['fog'].includes(sky.kind) ? Array.from({ length: Math.round(n * (sky.cloud < 40 ? 4 : 1.8)) }, () => ({ x: rnd(0, W), y: rnd(0, H * 0.85), r: rnd(0.4, 1.4), p: rnd(0, 6.28), s: rnd(0.6, 2.2) })) : [];
+    const tints = ['255,255,255', '255,255,255', '255,255,255', '200,215,255', '255,232,200', '255,210,190'];
+    if (starNight()) {
+      const dense = sky.cloud < 50 ? 1 : 0.55;
+      stars = Array.from({ length: Math.round(n * 7 * dense) }, () => ({ x: rnd(0, W), y: rnd(0, H), r: Math.random() < 0.06 ? rnd(1.3, 2) : rnd(0.35, 1.05), p: rnd(0, 6.28), s: rnd(0.5, 2.6), c: tints[(Math.random() * tints.length) | 0] }));
+      // Milky Way: a diagonal band of tiny, dense stars (crisp points, no blur)
+      milky = Array.from({ length: Math.round(n * 14 * dense) }, () => { const u = Math.random(), off = (Math.random() + Math.random() + Math.random() - 1.5) * H * 0.22; return { x: u * W * 1.2 - W * 0.1, y: H * 0.95 - u * H * 1.1 + off, r: rnd(0.25, 0.7), a: rnd(0.15, 0.6) }; });
+      meteors = []; nextMeteor = performance.now() + rnd(1500, 3500);
+      skyline = makeSkyline();
+    } else { milky = []; meteors = []; skyline = null; }
     const cc = sky.kind === 'clear' ? 2 : Math.round(3 + (sky.cloud / 100) * 9);
     clouds = Array.from({ length: cc }, () => cloud(rnd(-0.2 * W, W)));
     drops = ['rain', 'storm'].includes(sky.kind) ? Array.from({ length: Math.round(n * (sky.kind === 'storm' ? 9 : 6)) }, () => drop(true)) : [];
@@ -115,6 +125,65 @@
   function cloud(x) {
     const w = rnd(200, 460);
     return { x, y: rnd(-20, H * 0.55), w, puffs: Array.from({ length: 6 }, () => ({ dx: rnd(-w / 2, w / 2), dy: rnd(-w * 0.08, w * 0.08), r: rnd(w * 0.18, w * 0.34) })), a: rnd(0.14, 0.3), s: rnd(0.6, 1.4) };
+  }
+  // NYC-style skyline silhouette with lit windows, pre-rendered once per size
+  function makeSkyline() {
+    const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr;
+    const g = c.getContext('2d'); g.scale(dpr, dpr);
+    const base = H, maxH = Math.min(H * 0.42, 190);
+    let x = -10;
+    while (x < W + 10) {
+      const w = rnd(18, 54), tall = Math.random() < 0.12, h = tall ? rnd(maxH * 0.75, maxH) : rnd(maxH * 0.2, maxH * 0.6);
+      g.fillStyle = '#05070d'; g.fillRect(x, base - h, w, h);
+      if (tall && Math.random() < 0.7) { // setbacks + spire
+        g.fillRect(x + w * 0.2, base - h - h * 0.08, w * 0.6, h * 0.08);
+        g.fillRect(x + w * 0.45, base - h - h * 0.22, Math.max(1.5, w * 0.08), h * 0.14);
+        g.fillStyle = 'rgba(255,60,60,.9)'; g.fillRect(x + w * 0.45, base - h - h * 0.22 - 2, 2, 2);
+      }
+      for (let wy = base - h + 6; wy < base - 4; wy += 6) for (let wx = x + 3; wx < x + w - 3; wx += 5) {
+        if (Math.random() < 0.22) { g.fillStyle = Math.random() < 0.8 ? 'rgba(255,214,150,.75)' : 'rgba(200,225,255,.7)'; g.fillRect(wx, wy, 2, 2.5); }
+      }
+      x += w + rnd(0, 4);
+    }
+    return c;
+  }
+  function meteor() {
+    const ang = rnd(0.35, 0.75) * (Math.random() < 0.75 ? 1 : -1); // mostly falling right-to-left-ish
+    return { x: rnd(W * 0.15, W * 0.95), y: rnd(0, H * 0.35), vx: -Math.cos(ang) * rnd(700, 1100) * Math.sign(ang), vy: Math.sin(Math.abs(ang)) * rnd(500, 800), life: 0, max: rnd(0.6, 1.1), len: rnd(90, 180) };
+  }
+  function nightScene(ctx, now, dt, tsec) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#02030a'); g.addColorStop(0.55, '#0a1024'); g.addColorStop(1, '#141a33');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    for (const m of milky) { ctx.globalAlpha = m.a; ctx.fillStyle = '#dfe6ff'; ctx.fillRect(m.x, m.y, m.r * 2, m.r * 2); }
+    for (const st of stars) {
+      st.x += dt * 1.5; if (st.x > W) st.x = 0;
+      const tw = 0.5 + 0.5 * Math.sin(tsec * st.s + st.p);
+      ctx.globalAlpha = 0.3 + 0.7 * tw; ctx.fillStyle = `rgb(${st.c})`;
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.28); ctx.fill();
+      if (st.r > 1.25 && tw > 0.85) { ctx.globalAlpha = 0.5 * tw; ctx.fillRect(st.x - st.r * 3, st.y - 0.4, st.r * 6, 0.8); ctx.fillRect(st.x - 0.4, st.y - st.r * 3, 0.8, st.r * 6); }
+    }
+    ctx.globalAlpha = 1;
+    // crescent moon
+    const narrow = W < 600, mx = narrow ? W - 42 : W * 0.8, my = narrow ? 64 : Math.max(44, H * 0.2), mr = narrow ? 14 : 17;
+    const halo = ctx.createRadialGradient(mx, my, mr, mx, my, mr * 6); halo.addColorStop(0, 'rgba(200,212,255,.18)'); halo.addColorStop(1, 'rgba(200,212,255,0)');
+    ctx.fillStyle = halo; ctx.fillRect(mx - mr * 6, my - mr * 6, mr * 12, mr * 12);
+    ctx.save(); ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.28); ctx.clip();
+    ctx.fillStyle = '#f1f0e8'; ctx.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+    ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(mx + mr * 0.45, my - mr * 0.25, mr * 0.92, 0, 6.28); ctx.fill();
+    ctx.restore();
+    // shooting stars
+    if (now > nextMeteor) { meteors.push(meteor()); if (Math.random() < 0.2) meteors.push(meteor()); nextMeteor = now + rnd(2500, 7000); }
+    meteors = meteors.filter((m) => (m.life += dt) < m.max);
+    for (const m of meteors) {
+      m.x += m.vx * dt; m.y += m.vy * dt;
+      const k = Math.sin((m.life / m.max) * Math.PI), sp = Math.hypot(m.vx, m.vy);
+      const tx = m.x - (m.vx / sp) * m.len, ty = m.y - (m.vy / sp) * m.len;
+      const lg = ctx.createLinearGradient(m.x, m.y, tx, ty); lg.addColorStop(0, `rgba(255,255,255,${0.95 * k})`); lg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.strokeStyle = lg; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.fillStyle = `rgba(255,255,255,${k})`; ctx.beginPath(); ctx.arc(m.x, m.y, 1.5, 0, 6.28); ctx.fill();
+    }
+    if (skyline) ctx.drawImage(skyline, 0, 0, W, H);
   }
   function drop(any) { return { x: rnd(-W * 0.2, W * 1.1), y: any ? rnd(-H, H) : rnd(-H * 0.3, -10), l: rnd(10, 22), v: rnd(700, 1100) }; }
   function flake(any) { return { x: rnd(0, W), y: any ? rnd(-H, H) : rnd(-40, -5), r: rnd(1, 3.4), v: rnd(30, 80), p: rnd(0, 6.28) }; }
@@ -146,16 +215,18 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const tsec0 = now / 1000;
     const im = photoFor();
-    if (im) { drawPhoto(ctx, im, tsec0); grade(ctx, im); } else bg(ctx);
+    const night = starNight();
+    if (night !== (milky.length > 0)) build();
+    if (im) { drawPhoto(ctx, im, tsec0); grade(ctx, im); } else if (night) nightScene(ctx, now, dt, tsec0); else bg(ctx);
     const windPx = 4 + sky.wind * 1.6; // cloud drift px/s
     const tsec = now / 1000;
-    if (!im) for (const s of stars) {
+    if (!im && !night) for (const s of stars) {
       s.x += dt * 2; if (s.x > W) s.x = 0;
       ctx.globalAlpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tsec * s.s + s.p));
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.28); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    if (!im && !sky.isDay && ['clear', 'clouds'].includes(sky.kind) && sky.cloud < 80) {
+    if (!im && !night && !sky.isDay && ['clear', 'clouds'].includes(sky.kind) && sky.cloud < 80) {
       const mx = W * 0.78, my = Math.max(40, H * 0.22);
       const m = ctx.createRadialGradient(mx, my, 12, mx, my, 110); m.addColorStop(0, 'rgba(210,218,240,.22)'); m.addColorStop(1, 'rgba(210,218,240,0)');
       ctx.fillStyle = m; ctx.fillRect(mx - 110, my - 110, 220, 220);
@@ -163,7 +234,7 @@
       ctx.fillStyle = 'rgba(12,16,30,.9)'; ctx.beginPath(); ctx.arc(mx + 7, my - 4, 14, 0, 6.28); ctx.fill();
     }
     const cloudTint = sky.isDay ? (sky.kind === 'storm' ? '40,44,52' : '215,222,232') : '120,130,150';
-    if (!im) for (const c of clouds) {
+    if (!im && !night) for (const c of clouds) {
       c.x += dt * windPx * c.s;
       if (c.x - c.w > W) Object.assign(c, cloud(-c.w));
       for (const p of c.puffs) {
